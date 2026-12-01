@@ -1,0 +1,14 @@
+# Dual-team ownership on every control path so no single maintainer can weaken governance
+*                             @org/qa-platform
+/.github/skills/              @org/qa-platform @org/appsec
+/.github/agents/              @org/qa-platform @org/appsec
+/.github/hooks/               @org/appsec @org/platform-security
+/.github/copilot-instructions.md @org/qa-platform @org/appsec
+/AGENTS.md                    @org/qa-platform @org/appsec
+/policy/                      @org/appsec @org/platform-security
+/hooks/                       @org/appsec @org/platform-security
+/governance/                  @org/qa-leads @org/appsec
+/governance/scopes/           @org/appsec @org/platform-security
+/gateway/                     @org/platform-security @org/qa-platform
+/telemetry/                   @org/platform-security @org/qa-platform
+/tests/visual/                @org/design-qa @org/qa-platform

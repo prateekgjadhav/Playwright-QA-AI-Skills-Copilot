@@ -1,0 +1,189 @@
+package qa
+
+import rego.v1
+
+ns_per_day := 86400000000000
+
+now := time.parse_rfc3339_ns(input.now)
+
+production_like(h) if regex.match(`(^|[.-])(prod|production|live)([.-]|$)|^www\.`, h)
+
+valid_time(t) if time.parse_rfc3339_ns(t)
+
+valid_date(d) if time.parse_ns("2006-01-02", d)
+
+approved_record(file) if {
+	some a in input.approvals
+	a.file == file
+	a.requester != a.approver
+	time.parse_rfc3339_ns(a.expires) > now
+}
+
+# ---------- environments: strict non-production allowlist ----------
+deny contains msg if {
+	some e in input.config.environments
+	some h in e.hosts
+	production_like(h)
+	msg := sprintf("environment %v: %v looks like a production host", [e.name, h])
+}
+
+deny contains msg if {
+	some e in input.config.environments
+	some k in ["name", "owner", "ticket", "dataClass", "reviewBy"]
+	object.get(e, k, "") == ""
+	msg := sprintf("environment %v: %v is missing", [object.get(e, "name", "?"), k])
+}
+
+deny contains msg if {
+	some e in input.config.environments
+	count(object.get(e, "hosts", [])) == 0
+	msg := sprintf("environment %v: no hosts", [object.get(e, "name", "?")])
+}
+
+deny contains msg if {
+	some e in input.config.environments
+	not valid_date(object.get(e, "reviewBy", ""))
+	msg := sprintf("environment %v: reviewBy is not YYYY-MM-DD", [object.get(e, "name", "?")])
+}
+
+deny contains msg if {
+	some e in input.config.environments
+	time.parse_ns("2006-01-02", e.reviewBy) < now
+	msg := sprintf("environment %v: reviewBy %v has passed", [e.name, e.reviewBy])
+}
+
+deny contains msg if {
+	some e in input.config.environments
+	time.parse_ns("2006-01-02", e.reviewBy) - now > 90 * ns_per_day
+	msg := sprintf("environment %v: reviewBy %v exceeds 90 days", [e.name, e.reviewBy])
+}
+
+# ---------- waivers ----------
+waiver_fields := ["id", "rule", "path", "reason", "ticket", "owner", "approver", "created", "expires", "approval"]
+
+deny contains msg if {
+	some w in input.waivers
+	some k in waiver_fields
+	object.get(w, k, "") == ""
+	msg := sprintf("waiver %v: %v is missing", [object.get(w, "id", "?"), k])
+}
+
+deny contains msg if {
+	some w in input.waivers
+	some k in ["created", "expires"]
+	not valid_time(object.get(w, k, ""))
+	msg := sprintf("waiver %v: %v is not an RFC 3339 timestamp", [object.get(w, "id", "?"), k])
+}
+
+deny contains msg if {
+	some w in input.waivers
+	regex.match(`[*?]`, w.path)
+	msg := sprintf("waiver %v: wildcard paths are forbidden", [w.id])
+}
+
+deny contains msg if {
+	some w in input.waivers
+	time.parse_rfc3339_ns(w.expires) < now
+	msg := sprintf("waiver %v expired at %v", [w.id, w.expires])
+}
+
+deny contains msg if {
+	some w in input.waivers
+	time.parse_rfc3339_ns(w.expires) - time.parse_rfc3339_ns(w.created) > 90 * ns_per_day
+	msg := sprintf("waiver %v lasts more than 90 days", [w.id])
+}
+
+deny contains msg if {
+	some w in input.waivers
+	w.owner == w.approver
+	msg := sprintf("waiver %v is self-approved", [w.id])
+}
+
+deny contains msg if {
+	some w in input.waivers
+	object.get(w, "approval", "") != ""
+	not approved_record(w.approval)
+	msg := sprintf("waiver %v: approval record %v is missing, expired, or self-approved", [w.id, w.approval])
+}
+
+# ---------- quarantine ----------
+quarantine_fields := ["id", "test", "owner", "ticket", "added", "expires", "approval"]
+
+deny contains msg if {
+	some q in input.quarantine
+	some k in quarantine_fields
+	object.get(q, k, "") == ""
+	msg := sprintf("quarantine %v: %v is missing", [object.get(q, "id", "?"), k])
+}
+
+deny contains msg if {
+	some q in input.quarantine
+	some k in ["added", "expires"]
+	not valid_time(object.get(q, k, ""))
+	msg := sprintf("quarantine %v: %v is not an RFC 3339 timestamp", [object.get(q, "id", "?"), k])
+}
+
+deny contains msg if {
+	some q in input.quarantine
+	p0(q)
+	msg := sprintf("quarantine %v: @P0 tests cannot be quarantined", [q.id])
+}
+
+p0(q) if "@P0" in object.get(q, "tags", [])
+
+p0(q) if contains(object.get(q, "test", ""), "@P0")
+
+deny contains msg if {
+	some q in input.quarantine
+	time.parse_rfc3339_ns(q.expires) - time.parse_rfc3339_ns(q.added) > 14 * ns_per_day
+	msg := sprintf("quarantine %v lasts more than 14 days", [q.id])
+}
+
+deny contains msg if {
+	some q in input.quarantine
+	time.parse_rfc3339_ns(q.expires) < now
+	msg := sprintf("quarantine %v expired at %v", [q.id, q.expires])
+}
+
+deny contains msg if {
+	some q in input.quarantine
+	object.get(q, "approval", "") != ""
+	not approved_record(q.approval)
+	msg := sprintf("quarantine %v: approval record %v is missing, expired, or self-approved", [q.id, q.approval])
+}
+
+# ---------- optional skills & Microsoft AI rules ----------
+enabled := object.get(input.config, ["skills", "enabled"], [])
+
+deny contains msg if {
+	some s in enabled
+	not input.catalog[s.name]
+	msg := sprintf("skills.enabled names unknown skill %v", [s.name])
+}
+
+deny contains msg if {
+	some s in enabled
+	not enable_approved(s)
+	msg := sprintf("skill %v is enabled without a current enable-skill approval", [s.name])
+}
+
+enable_approved(s) if {
+	some a in input.approvals
+	a.action == "enable-skill"
+	a.subject == s.name
+	a.file == s.approval
+	a.requester != a.approver
+	time.parse_rfc3339_ns(a.expires) > now
+}
+
+deny contains "gates.knowledgeWrite must not be allow" if {
+	input.config.gates.knowledgeWrite == "allow"
+}
+
+deny contains "telemetry.captureContent must be false" if {
+	input.config.telemetry.captureContent != false
+}
+
+deny contains "ai.provider must be azure-openai or azure-ai-foundry" if {
+	not input.config.ai.provider in ["azure-openai", "azure-ai-foundry"]
+}

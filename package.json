@@ -1,0 +1,31 @@
+{
+  "name": "enterprise-playwright-ai-skills-microsoft",
+  "private": true,
+  "type": "module",
+  "description": "Enterprise Playwright QA AI Skill Pack (Microsoft Edition): 15 cohesive Copilot/Agent skills, Azure OpenAI & AI Foundry integration, AST lint, OPA policy, and MCP knowledge layer.",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "verify": "npm run verify:pack && npm run verify:code",
+    "verify:pack": "node scripts/check-skills.mjs && node scripts/skill-scan.mjs && node scripts/check-prompts.mjs && node scripts/check-gateway.mjs && node scripts/check-telemetry-contract.mjs",
+    "verify:code": "node scripts/validate-config.mjs && tsc --noEmit && eslint --no-inline-config --max-warnings=0 . && playwright test --list",
+    "test:pack": "node --test tests-pack/*.test.mjs",
+    "ai:eval": "node scripts/ai-eval-gate.mjs",
+    "pins": "node scripts/check-pins.mjs",
+    "scrub": "node scripts/scrub-artifacts.mjs blob-report test-results playwright-report"
+  },
+  "dependencies": {
+    "@azure/identity": "4.13.0",
+    "openai": "6.10.0"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.10.2",
+    "@playwright/test": "1.65.1",
+    "@types/node": "24.5.2",
+    "eslint": "9.36.0",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.44.1"
+  }
+}

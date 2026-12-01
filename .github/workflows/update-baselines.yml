@@ -1,0 +1,48 @@
+name: update-baselines
+on:
+  workflow_dispatch:
+    inputs:
+      grep:
+        description: "Tests to update, e.g. @visual"
+        required: true
+        default: "@visual"
+      ticket:
+        description: "Ticket for intended UI change"
+        required: true
+permissions:
+  contents: read
+jobs:
+  baselines:
+    runs-on: ubuntu-24.04
+    environment: e2e
+    permissions:
+      contents: write
+      pull-requests: write
+      id-token: write
+    container:
+      image: "mcr.microsoft.com/playwright:v1.65.1-noble" # pin @sha256 digest
+    steps:
+      - uses: step-security/harden-runner@v2 # pin to 40-char SHA
+        with:
+          egress-policy: block
+          allowed-endpoints: "github.com:443 api.github.com:443 registry.npmjs.org:443 login.microsoftonline.com:443"
+      - uses: actions/checkout@v5 # pin to 40-char SHA
+      - run: npm ci --ignore-scripts
+      - run: npx playwright test --project="chromium-*" --grep "${{ inputs.grep }}" --update-snapshots
+        env:
+          CI: "true"
+          QA_ENV: ${{ vars.QA_ENV }}
+      - name: Open baseline PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TICKET: ${{ inputs.ticket }}
+        run: |
+          branch="visual-baseline/$GITHUB_RUN_ID"
+          git config user.name "qa-baselines[bot]"
+          git config user.email "qa-baselines@users.noreply.github.com"
+          git switch -c "$branch"
+          git add tests/visual
+          git diff --cached --quiet && { echo "no baseline changes"; exit 0; }
+          git commit -m "test(visual): update baselines for $TICKET"
+          git push origin "$branch"
+          gh pr create --title "Visual baselines: $TICKET" --body "Regenerated in pinned container. Requires @org/design-qa review." --label visual-baseline

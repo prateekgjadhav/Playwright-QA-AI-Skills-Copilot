@@ -1,0 +1,20 @@
+node_modules/
+# Authenticated state and secrets never enter git
+.auth/
+.env
+.env.*
+!.env.example
+secrets/
+# Derived data: indexes, telemetry, results, scratch output, reports
+.agents/rag-index/
+.agents/telemetry/
+.agents/memory/pending/
+.agents/out/
+.agents/discovery/
+evals/results/
+reports/
+test-results/
+blob-report/
+playwright-report/
+scrubbed/
+specs/*.generated.md

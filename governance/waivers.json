@@ -1,0 +1,4 @@
+{
+  "$comment": "Governance waivers for ESLint AST rules. One rule and exact file path per entry; approver must differ from owner; expires <= 90 days from created; approval record required under governance/approvals/.",
+  "waivers": []
+}

@@ -1,0 +1,207 @@
+# Hardened CI Pipeline (Microsoft Edition)
+# Note: Replace @vN tags with 40-char commit SHAs and container @sha256 digests (via Renovate or pinact) before enforcing check-pins in production.
+name: ci
+on:
+  pull_request: {}
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pack-integrity:
+    runs-on: ubuntu-24.04
+    outputs:
+      configured: ${{ steps.cfg.outputs.configured }}
+    steps:
+      - uses: step-security/harden-runner@v2 # pin to 40-char SHA
+        with:
+          egress-policy: block
+          allowed-endpoints: >
+            github.com:443 api.github.com:443 codeload.github.com:443 objects.githubusercontent.com:443
+            registry.npmjs.org:443
+      - uses: actions/checkout@v5 # pin to 40-char SHA
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5 # pin to 40-char SHA
+        with:
+          node-version-file: .nvmrc
+      - uses: open-policy-agent/setup-opa@v2 # pin to 40-char SHA
+      - name: Verify skills, prompts, gateway, telemetry, secrets
+        run: |
+          npm run verify:pack
+          node scripts/secrets-scan.mjs
+          node scripts/egress-list.mjs --check
+      - name: OPA policy tests and evaluation
+        run: |
+          opa test policy/ -v
+          node scripts/policy-input.mjs --out .agents/out/policy-input.json
+          test "$(opa eval --format raw --data policy --input .agents/out/policy-input.json 'data.qa.deny')" = "[]"
+      - name: Pack self-tests
+        run: npm run test:pack
+      - id: cfg
+        run: echo "configured=$(node -e "console.log((require('./.agents/qa.config.json').environments||[]).length>0)")" >> "$GITHUB_OUTPUT"
+
+  verify-code:
+    needs: pack-integrity
+    if: needs.pack-integrity.outputs.configured == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: step-security/harden-runner@v2 # pin to 40-char SHA
+        with:
+          egress-policy: block
+          allowed-endpoints: "github.com:443 registry.npmjs.org:443"
+      - uses: actions/checkout@v5 # pin to 40-char SHA
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5 # pin to 40-char SHA
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm audit signatures
+      - run: npm run verify:code
+      - run: node scripts/mcp-pin.mjs --check
+
+  e2e:
+    needs: verify-code
+    runs-on: ubuntu-24.04
+    environment: e2e
+    permissions:
+      contents: read
+      id-token: write
+    container:
+      image: "mcr.microsoft.com/playwright:v1.65.1-noble" # pin @sha256 digest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: step-security/harden-runner@v2 # pin to 40-char SHA
+        with:
+          egress-policy: block
+          # Environment hosts added per scripts/egress-list.mjs
+          allowed-endpoints: >
+            github.com:443 registry.npmjs.org:443 token.actions.githubusercontent.com:443 login.microsoftonline.com:443
+      - uses: actions/checkout@v5 # pin to 40-char SHA
+        with:
+          persist-credentials: false
+      - run: npm ci --ignore-scripts
+      - id: provider
+        run: echo "name=$(node -e "console.log(require('./.agents/qa.config.json').secrets.provider)")" >> "$GITHUB_OUTPUT"
+      - if: steps.provider.outputs.name == 'azure-kv'
+        uses: azure/login@v2 # pin to 40-char SHA
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Run Playwright E2E
+        env:
+          CI: "true"
+          QA_ENV: ${{ vars.QA_ENV }}
+          QA_CANARY_SECRET: ${{ secrets.QA_CANARY_SECRET }}
+        run: npx playwright test --project="${{ matrix.browser }}-*" --shard=${{ matrix.shard }}/4 --pass-with-no-tests
+      - id: scrub
+        if: success() || failure()
+        env:
+          QA_CANARY_SECRET: ${{ secrets.QA_CANARY_SECRET }}
+        run: |
+          node scripts/scrub-artifacts.mjs blob-report test-results reports
+          node scripts/secrets-scan.mjs blob-report test-results
+      - if: (success() || failure()) && steps.scrub.outcome == 'success'
+        uses: actions/upload-artifact@v4 # pin to 40-char SHA
+        with:
+          name: blob-${{ matrix.browser }}-${{ matrix.shard }}
+          path: blob-report
+          retention-days: 7
+          if-no-files-found: ignore
+
+  quarantine:
+    needs: verify-code
+    runs-on: ubuntu-24.04
+    continue-on-error: true
+    environment: e2e
+    permissions:
+      contents: read
+      id-token: write
+    container:
+      image: "mcr.microsoft.com/playwright:v1.65.1-noble" # pin @sha256 digest
+    steps:
+      - uses: step-security/harden-runner@v2 # pin to 40-char SHA
+        with:
+          egress-policy: block
+          allowed-endpoints: "github.com:443 registry.npmjs.org:443 login.microsoftonline.com:443"
+      - uses: actions/checkout@v5 # pin to 40-char SHA
+        with:
+          persist-credentials: false
+      - run: npm ci --ignore-scripts
+      - run: npx playwright test --project=quarantine --pass-with-no-tests
+        env:
+          CI: "true"
+          QA_ENV: ${{ vars.QA_ENV }}
+
+  merge-reports:
+    needs: e2e
+    if: always() && needs.e2e.result != 'skipped'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: step-security/harden-runner@v2 # pin to 40-char SHA
+        with:
+          egress-policy: block
+          allowed-endpoints: "github.com:443 api.github.com:443 registry.npmjs.org:443"
+      - uses: actions/checkout@v5 # pin to 40-char SHA
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5 # pin to 40-char SHA
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - uses: actions/download-artifact@v5 # pin to 40-char SHA
+        with:
+          pattern: "blob-*"
+          path: all-blob
+          merge-multiple: true
+      - run: npx playwright merge-reports --reporter html,junit all-blob
+      - run: node scripts/scrub-artifacts.mjs playwright-report && node scripts/secrets-scan.mjs playwright-report
+      - uses: actions/upload-artifact@v4 # pin to 40-char SHA
+        with:
+          name: html-report
+          path: playwright-report
+          retention-days: 7
+
+  eval-gate:
+    needs: pack-integrity
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: step-security/harden-runner@v2 # pin to 40-char SHA
+        with:
+          egress-policy: block
+          allowed-endpoints: "github.com:443 registry.npmjs.org:443 login.microsoftonline.com:443"
+      - uses: actions/checkout@v5 # pin to 40-char SHA
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5 # pin to 40-char SHA
+        with:
+          node-version-file: .nvmrc
+      - if: vars.AZURE_CLIENT_ID != ''
+        uses: azure/login@v2 # pin to 40-char SHA
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Run Deterministic & Azure OpenAI Eval Gates
+        env:
+          AZURE_OPENAI_ENDPOINT: ${{ vars.AZURE_OPENAI_ENDPOINT }}
+          AZURE_OPENAI_JUDGE_DEPLOYMENT: ${{ vars.AZURE_OPENAI_JUDGE_DEPLOYMENT }}
+        run: |
+          node rag/cli.mjs ingest
+          node rag/cli.mjs kpi --write
+          node scripts/ai-eval-gate.mjs

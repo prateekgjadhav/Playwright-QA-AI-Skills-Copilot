@@ -1,0 +1,24 @@
+{
+  "note": "Microsoft Azure OpenAI / Azure AI Foundry model routes enforced by scripts/check-gateway.mjs and scripts/lib/azure-llm.mjs. All model IDs/deployments must be pinned (no floating 'latest' tags).",
+  "provider": "azure-openai",
+  "authMode": "entra-id",
+  "routes": {
+    "public": {
+      "network": "azure-public-tls",
+      "deployments": ["gpt-4o-2024-11-20", "gpt-4o-mini-2024-07-18"],
+      "budgetShare": 0.2
+    },
+    "internal": {
+      "network": "azure-public-tls",
+      "deployments": ["gpt-4o-2024-11-20"],
+      "budgetShare": 0.6
+    },
+    "confidential": {
+      "network": "azure-private-endpoint",
+      "zeroDataRetention": true,
+      "deployments": ["gpt-4o-private-2024-11-20"],
+      "budgetShare": 0.2
+    },
+    "restricted": "BLOCK"
+  }
+}

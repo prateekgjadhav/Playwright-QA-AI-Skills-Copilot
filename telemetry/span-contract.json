@@ -1,0 +1,14 @@
+{
+  "semconv": "OpenTelemetry GenAI semantic conventions + Microsoft Azure Monitor OTLP compatibility",
+  "captureContent": false,
+  "spans": {
+    "execute_tool": {
+      "namePattern": "^execute_tool qa-knowledge\\.[a-z_]+$",
+      "required": ["gen_ai.operation.name", "gen_ai.tool.name", "qa.skill.name", "qa.data_class"],
+      "forbidden": ["qa.query", "qa.text", "qa.content", "qa.prompt", "qa.completion", "gen_ai.input.messages", "gen_ai.output.messages"]
+    }
+  },
+  "azureLlm": {
+    "required": ["gen_ai.operation.name", "gen_ai.provider.name", "gen_ai.request.model", "gen_ai.usage.input_tokens", "gen_ai.usage.output_tokens"]
+  }
+}

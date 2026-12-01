@@ -1,0 +1,17 @@
+{
+  "servers": {
+    "qa-knowledge": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["rag/mcp-server.mjs"],
+      "env": {
+        "QA_RAG_PRINCIPALS": "role:qa"
+      }
+    },
+    "playwright-test": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["--no-install", "playwright", "run-test-mcp-server"]
+    }
+  }
+}

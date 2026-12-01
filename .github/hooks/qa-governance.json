@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "hooks": {
+    "preToolUse": [
+      {
+        "type": "command",
+        "bash": "node hooks/deny-secret-read.mjs",
+        "powershell": "node hooks/deny-secret-read.mjs",
+        "timeoutSec": 15
+      },
+      {
+        "type": "command",
+        "bash": "node hooks/verify-scope.mjs",
+        "powershell": "node hooks/verify-scope.mjs",
+        "timeoutSec": 30
+      }
+    ],
+    "postToolUse": [
+      {
+        "type": "command",
+        "bash": "node hooks/governance-check.mjs",
+        "powershell": "node hooks/governance-check.mjs",
+        "timeoutSec": 120
+      },
+      {
+        "type": "command",
+        "bash": "node hooks/context-firewall.mjs",
+        "powershell": "node hooks/context-firewall.mjs",
+        "timeoutSec": 15
+      }
+    ]
+  }
+}

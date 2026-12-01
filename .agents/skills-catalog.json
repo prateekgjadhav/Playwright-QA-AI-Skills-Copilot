@@ -1,0 +1,36 @@
+{
+  "tiers": {
+    "T0": "Read-only analysis: reads the repository and writes only to .agents/out/",
+    "T1": "Authoring on a branch: writes specs, page objects, modules, fixtures, CI, or config",
+    "T2": "Execution & evaluation: runs Playwright tests or Azure AI evaluation gates against allowlisted environments",
+    "T3": "Gated governance mutation: waivers, quarantine, baseline updates, or knowledge promotion requiring CODEOWNERS approval",
+    "T4": "Authorised non-production security testing: disabled by default; requires an unexpired signed scope"
+  },
+  "categories": {
+    "Setup": "Bootstrap & Discovery",
+    "Design": "Scenario Design & Migration",
+    "Author": "Playwright Test Authoring",
+    "Quality": "Quality Engineering (Visual, A11y, Perf)",
+    "Exec": "CI/CD, Diagnostics & Healing",
+    "Gov": "Governance, Compliance & Security",
+    "AIOps": "Knowledge & Azure AI Ops",
+    "SecTest": "Authorised Security Testing"
+  },
+  "skills": {
+    "qa-bootstrap": { "category": "Setup", "tier": "T1", "default": "on" },
+    "test-scenario-design": { "category": "Design", "tier": "T0", "default": "on" },
+    "migration-analysis": { "category": "Design", "tier": "T0", "default": "on" },
+    "playwright-ui-authoring": { "category": "Author", "tier": "T1", "default": "on" },
+    "playwright-fixtures-and-data": { "category": "Author", "tier": "T1", "default": "on" },
+    "auth-and-secret-management": { "category": "Author", "tier": "T1", "default": "on" },
+    "playwright-api-and-contract-testing": { "category": "Author", "tier": "T1", "default": "on" },
+    "visual-and-responsive-testing": { "category": "Quality", "tier": "T1", "default": "on" },
+    "accessibility-and-performance": { "category": "Quality", "tier": "T2", "default": "on" },
+    "ci-cd-and-sharding": { "category": "Exec", "tier": "T1", "default": "on" },
+    "failure-rca-and-flake-triage": { "category": "Exec", "tier": "T2", "default": "on" },
+    "governed-test-healing": { "category": "Exec", "tier": "T1", "default": "on" },
+    "governance-and-compliance": { "category": "Gov", "tier": "T1", "default": "on" },
+    "knowledge-and-azure-ai-ops": { "category": "AIOps", "tier": "T2", "default": "on" },
+    "authorized-security-testing": { "category": "SecTest", "tier": "T4", "default": "off" }
+  }
+}
