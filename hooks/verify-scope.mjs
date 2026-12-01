@@ -40,8 +40,11 @@ export function verifyScope(root, scopeRel, { now = Date.now() } = {}) {
     errors.push('cannot read .agents/qa.config.json');
   }
 
-  const enabled = (qa.skills?.enabled ?? []).some((s) => s?.name === 'authorized-security-testing' && s?.approval);
-  if (!enabled) errors.push('authorized-security-testing is not enabled in qa.config.json skills.enabled');
+  const enabledSet = new Set((qa.skills?.enabled ?? []).filter((s) => s?.name && s?.approval).map((s) => s.name));
+  const missingSkills = (scope.skills ?? []).filter((s) => !enabledSet.has(s));
+  if (!enabledSet.size || missingSkills.length) {
+    errors.push(`scope skill(s) not enabled with approval in qa.config.json: ${missingSkills.join(', ') || 'none'}`);
+  }
 
   for (const h of scope.targets ?? []) {
     const r = checkTarget(h, qa);
@@ -58,7 +61,7 @@ export function checkCommand(root, cmd, env = process.env) {
     const m = /\bQA_SCOPE_FILE=("[^"]+"|'[^']+'|\S+)/.exec(cmd);
     const scopeRel = m ? m[1].replace(/^['"]|['"]$/g, '') : env.QA_SCOPE_FILE;
     if (!scopeRel) {
-      return 'security tests require QA_SCOPE_FILE=governance/scopes/<id>.json (authorized-security-testing)';
+      return 'security tests require QA_SCOPE_FILE=governance/scopes/<id>.json (security-scope-verify)';
     }
     const errors = verifyScope(root, scopeRel);
     if (errors.length) return `security scope refused: ${errors.join('; ')}`;

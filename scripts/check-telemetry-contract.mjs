@@ -9,7 +9,7 @@ const p = [];
 if (qa.telemetry?.captureContent !== false) p.push('telemetry.captureContent must be false');
 const c = contract.spans.execute_tool;
 for (const [event, data] of [
-  ['retrieval', { totalMs: 12.5, items: 6, tokens: 900, query: 'must never be exported', skill: 'test-scenario-design' }],
+  ['retrieval', { totalMs: 12.5, items: 6, tokens: 900, query: 'must never be exported', skill: 'scenario-design' }],
   ['ingest', { documents: 40 }],
 ]) {
   const s = toSpan(event, data);

@@ -45,7 +45,7 @@ test('verify-scope blocks unapproved security runs and non-allowlisted URLs', ()
     JSON.stringify({
       environments: [{ name: 'staging', owner: 'o', ticket: 'T', dataClass: 'internal', hosts: ['staging.shop.example.test'], reviewBy: '2099-01-01' }],
       productionHosts: ['shop.example.com'],
-      skills: { enabled: [{ name: 'authorized-security-testing', approval: 'governance/approvals/A-1.json' }] },
+      skills: { enabled: [{ name: 'security-headers-check', approval: 'governance/approvals/A-1.json' }] },
     })
   );
 
@@ -59,7 +59,7 @@ test('verify-scope blocks unapproved security runs and non-allowlisted URLs', ()
     join(dir, 'governance/scopes/s.json'),
     JSON.stringify({
       targets: ['staging.shop.example.test'],
-      skills: ['authorized-security-testing'],
+      skills: ['security-headers-check'],
       ticket: 'SEC-1',
       authorized_by: 'sec-lead',
       window: { start: '2000-01-01T00:00:00Z', end: '2099-01-01T00:00:00Z' },

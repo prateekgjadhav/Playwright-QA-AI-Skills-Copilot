@@ -59,7 +59,7 @@ async function runAzureJudgeIfConfigured() {
             { role: 'user', content: prompt },
           ],
         }),
-      { root, qaConfig: qa, skill: 'knowledge-and-azure-ai-ops', dataClass: 'internal', deployment }
+      { root, qaConfig: qa, skill: 'llm-eval-gating', dataClass: 'internal', deployment }
     );
     const parsed = JSON.parse(res.choices?.[0]?.message?.content || '{}');
     if (typeof parsed.groundedness === 'number') scores.push(parsed);

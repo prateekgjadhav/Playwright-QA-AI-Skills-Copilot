@@ -17,7 +17,7 @@ export function validateQaConfig(cfg, { now = Date.now() } = {}) {
   const errors = [];
   const e = (m) => errors.push(m);
   if (!cfg || typeof cfg !== 'object') return ['qa.config.json is not an object'];
-  if (!cfg.project?.name) e('project.name is empty (run qa-bootstrap)');
+  if (!cfg.project?.name) e('project.name is empty (run repo-discovery and config-proposal)');
   if (!Array.isArray(cfg.project?.owners) || !cfg.project.owners.length) e('project.owners is empty');
 
   const envs = Array.isArray(cfg.environments) ? cfg.environments : [];

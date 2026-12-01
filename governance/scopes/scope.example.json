@@ -2,7 +2,7 @@
   "scope_id": "SCOPE-EXAMPLE",
   "system": "checkout-staging",
   "targets": ["staging.shop.example.test"],
-  "skills": ["authorized-security-testing"],
+  "skills": ["security-headers-check", "authz-session-testing", "api-security-testing"],
   "checks_allowed": ["headers", "authz", "injection-canary", "api-validation"],
   "techniques_excluded": ["denial-of-service", "social-engineering", "data-exfiltration"],
   "window": {

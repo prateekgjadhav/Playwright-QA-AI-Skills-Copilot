@@ -13,10 +13,10 @@ base := {
 		"telemetry": {"captureContent": false},
 		"ai": {"provider": "azure-openai"},
 	},
-	"catalog": {"authorized-security-testing": {"tier": "T4", "default": "off", "category": "SecTest"}},
+	"catalog": {"security-headers-check": {"tier": "T4", "default": "off", "category": "SecTest"}},
 	"waivers": [],
 	"quarantine": [],
-	"approvals": [{"file": "governance/approvals/A-1.json", "id": "A-1", "action": "enable-skill", "subject": "authorized-security-testing", "requester": "alice", "approver": "bob", "expires": "2027-01-01T00:00:00Z"}],
+	"approvals": [{"file": "governance/approvals/A-1.json", "id": "A-1", "action": "enable-skill", "subject": "security-headers-check", "requester": "alice", "approver": "bob", "expires": "2027-01-01T00:00:00Z"}],
 }
 
 waiver := {"id": "WV-1", "rule": "qa/no-hard-wait", "path": "tests/e2e/x.spec.ts", "reason": "vendor widget", "ticket": "QA-2", "owner": "alice", "approver": "bob", "created": "2026-11-01T00:00:00Z", "expires": "2027-01-01T00:00:00Z", "approval": "governance/approvals/A-1.json"}

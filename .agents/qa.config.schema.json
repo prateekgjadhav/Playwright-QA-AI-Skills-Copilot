@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Enterprise Playwright AI Skill Pack (Microsoft Edition) — .agents/qa.config.json",
-  "description": "Fail-closed project configuration. Must be populated via qa-bootstrap and approved by CODEOWNERS.",
+  "description": "Fail-closed project configuration. Must be populated via repo-discovery + config-proposal and approved by CODEOWNERS.",
   "type": "object",
   "required": [
     "project",

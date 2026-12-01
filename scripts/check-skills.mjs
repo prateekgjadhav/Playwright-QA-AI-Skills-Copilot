@@ -45,7 +45,7 @@ const folders = existsSync(SKILLS_DIR)
 const hard = [];
 const soft = [];
 const skills = [];
-const REQUIRED_SECTIONS = ['Purpose', 'Scope', 'Responsibilities', 'Execution Instructions', 'Inputs and Outputs', 'Dependencies', 'Example'];
+const REQUIRED_SECTIONS = ['Non-negotiables', 'Inputs and outputs', 'Procedure', 'Verify', 'Evidence', 'Definition of Done'];
 
 for (const f of folders) {
   const p = join(SKILLS_DIR, f, 'SKILL.md');
@@ -68,8 +68,8 @@ for (const f of folders) {
   for (const sec of REQUIRED_SECTIONS) if (!sections.includes(sec)) hard.push(`sections: ${f} missing "## ${sec}"`);
   const cat = CATALOG.skills[f];
   if (!cat) hard.push(`catalogue: ${f} missing in .agents/skills-catalog.json`);
-  if (cat?.tier === 'T4' && cat.default !== 'off') hard.push(`catalogue: T4 skill ${f} must be default "off"`);
-  if (cat?.tier === 'T4' && !sections.includes('Gate')) hard.push(`sections: T4 skill ${f} missing "## Gate"`);
+  if ((cat?.tier === 'T3' || cat?.tier === 'T4') && cat.default !== 'off') hard.push(`catalogue: ${cat.tier} skill ${f} must be default "off"`);
+  if ((cat?.tier === 'T3' || cat?.tier === 'T4') && !sections.includes('Gate')) hard.push(`sections: ${cat.tier} skill ${f} missing "## Gate"`);
 
   skills.push({ name: f, description: desc, useWhen, notFor, notForSkills: refs });
 }
@@ -91,15 +91,20 @@ for (const n of names) if (!new RegExp(`(?<![\\w-])${n}(?![\\w-])`).test(routing
 const casesPath = 'tests/skills/trigger-cases.json';
 if (existsSync(casesPath)) {
   const cases = JSON.parse(readFileSync(casesPath, 'utf8'));
-  const tok = (s) => (String(s ?? '').toLowerCase().match(/[a-z0-9]+/g) ?? []).filter((w) => w.length > 2);
+  const STOP = new Set(('a an and any are as asks at be by can do does for from has have how i in into is it its me my of on or our '
+    + 'over please should so some that the their them then there these this to up us use using user wants we what when whenever which '
+    + 'who why will with you your new add make set get need needs help one two all each every more most only own same than via').split(' '));
+  const stem = (w) => (w.length > 4 ? w.replace(/ies$/, 'y').replace(/(?:ing|ed|es|s)$/, '') : w);
+  const tok = (s) => (String(s ?? '').toLowerCase().match(/[a-z0-9]+/g) ?? []).filter((w) => w.length > 1 && !STOP.has(w)).map(stem);
   const docs = skills.map((s) => ({
     name: s.name,
     nameT: new Set(tok(s.name.replace(/-/g, ' '))),
     useT: new Set(tok(s.useWhen)),
+    whatT: new Set(tok(s.description.split(/\bUse (?:it )?whenever\b/)[0])),
     notT: new Set(tok(s.notFor)),
   }));
   const df = new Map();
-  for (const d of docs) for (const t of new Set([...d.nameT, ...d.useT])) df.set(t, (df.get(t) ?? 0) + 1);
+  for (const d of docs) for (const t of new Set([...d.nameT, ...d.useT, ...d.whatT])) df.set(t, (df.get(t) ?? 0) + 1);
   const idf = (t) => Math.log(1 + docs.length / (df.get(t) ?? docs.length));
 
   let top1 = 0;
@@ -115,6 +120,7 @@ if (existsSync(casesPath)) {
         for (const t of q) {
           if (d.nameT.has(t)) score += 2 * idf(t);
           else if (d.useT.has(t)) score += idf(t);
+          else if (d.whatT.has(t)) score += 0.5 * idf(t);
           else if (d.notT.has(t)) score -= 0.75 * idf(t);
         }
         return { name: d.name, score };

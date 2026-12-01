@@ -24,7 +24,7 @@ export function toSpan(event, data = {}, { now = Date.now(), traceId = process.e
   const attributes = [
     attr('gen_ai.operation.name', 'execute_tool'),
     attr('gen_ai.tool.name', `qa-knowledge.${event}`),
-    attr('qa.skill.name', data.skill ?? process.env.QA_SKILL ?? 'knowledge-and-azure-ai-ops'),
+    attr('qa.skill.name', data.skill ?? process.env.QA_SKILL ?? 'telemetry-instrumentation'),
     attr('qa.data_class', data.dataClass ?? 'internal'),
   ];
   if (data.tokens != null) attributes.push(attr('gen_ai.usage.output_tokens', Number(data.tokens) || 0));
