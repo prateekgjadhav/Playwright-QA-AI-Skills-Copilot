@@ -2,7 +2,7 @@
   "name": "enterprise-playwright-ai-skills-microsoft",
   "private": true,
   "type": "module",
-  "description": "Enterprise Playwright QA AI Skill Pack (Microsoft Edition): 15 cohesive Copilot/Agent skills, Azure OpenAI & AI Foundry integration, AST lint, OPA policy, and MCP knowledge layer.",
+  "description": "Enterprise Playwright QA AI Skill Pack (Microsoft Edition): 64 Copilot/Agent skills, Azure OpenAI & AI Foundry integration, AST lint, OPA policy, and MCP knowledge layer.",
   "license": "Apache-2.0",
   "engines": {
     "node": ">=24"
